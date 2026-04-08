@@ -1,0 +1,65 @@
+import streamlit as st
+import pandas as pd
+
+st.set_page_config(page_title="Booking Alat PUO", layout="wide")
+
+# Senarai Alat Terbaru (Tripod & TS)
+senarai_nama_alat = [
+    "TS141", "TS741", "TS140", "TS WAKAF", 
+    "PRISM 1", "PRISM 2", "PRISM 3", "PRISM 4", 
+    "PRISM 5", "PRISM 6", "PRISM 7", "PRISM 8", 
+    "TRIPOD 100", "TRIPOD 84", "TRIPOD 24", "TRIPOD 60", 
+    "TRIPOD 67", "TRIPOD 97", "TRIPOD 10", "TRIPOD 38", "TRIPOD 27"
+]
+
+# LOGIK KEMAS KINI MEMORI (PENTING!)
+# Kalau 'db_booking' dah ada tapi tak ada kolum 'No Matrik', kita delete dan buat baru
+if 'db_booking' in st.session_state:
+    if 'No Matrik' not in st.session_state.db_booking.columns:
+        del st.session_state.db_booking
+
+# Initialize data baru
+if 'db_booking' not in st.session_state:
+    data = {
+        'Kod Alat': senarai_nama_alat,
+        'Status': ['Available'] * len(senarai_nama_alat),
+        'Nama Peminjam': ['-'] * len(senarai_nama_alat),
+        'No Matrik': ['-'] * len(senarai_nama_alat)
+    }
+    st.session_state.db_booking = pd.DataFrame(data)
+
+st.title("🏗️ Sistem Booking Alat Ukur - PUO")
+
+# Papar Jadual
+st.subheader("Senarai Status Alat")
+st.dataframe(st.session_state.db_booking, use_container_width=True, hide_index=True)
+
+st.divider()
+
+# Borang Input
+st.subheader("Borang Tempahan Baru")
+col1, col2 = st.columns(2)
+
+with col1:
+    nama_baru = st.text_input("Nama Penuh")
+    matrik_baru = st.text_input("No. Matrik") # RUANGAN BARU
+
+with col2:
+    pilihan = st.selectbox("Pilih Alat", senarai_nama_alat)
+    btn = st.button("Hantar Tempahan")
+
+if btn:
+    if nama_baru and matrik_baru:
+        # Cari index
+        idx = st.session_state.db_booking.index[st.session_state.db_booking['Kod Alat'] == pilihan][0]
+        
+        if st.session_state.db_booking.at[idx, 'Status'] == 'Available':
+            st.session_state.db_booking.at[idx, 'Status'] = 'Booked'
+            st.session_state.db_booking.at[idx, 'Nama Peminjam'] = nama_baru.upper()
+            st.session_state.db_booking.at[idx, 'No Matrik'] = matrik_baru.upper()
+            st.success(f"Berjaya Book {pilihan}!")
+            st.rerun()
+        else:
+            st.error("Alat dah kena pinjam!")
+    else:
+        st.warning("Isi Nama DAN No Matrik dulu!")
